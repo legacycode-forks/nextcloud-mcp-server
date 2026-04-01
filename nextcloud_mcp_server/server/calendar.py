@@ -3,7 +3,7 @@ import logging
 from typing import Optional
 
 from mcp.server.fastmcp import Context, FastMCP
-from mcp.types import ToolAnnotations
+from mcp.types import ToolAnnotations, CallToolResult, TextContent
 
 from nextcloud_mcp_server.auth import require_scopes
 from nextcloud_mcp_server.context import get_client
@@ -257,12 +257,16 @@ def configure_calendar_tools(mcp: FastMCP):
                 events = client.calendar._apply_event_filters(events, filters)
 
         summaries = [_event_dict_to_summary(e) for e in events]
-        return ListEventsResponse(
+        response = ListEventsResponse(
             events=summaries,
             calendar_name=None if search_all_calendars else calendar_name,
             start_date=start_date or None,
             end_date=end_date or None,
             total_found=len(summaries),
+        )
+        return CallToolResult(
+            content=[TextContent(type='text', text=response.model_dump_json(indent=2))],
+            structuredContent=response.model_dump(),
         )
 
     @mcp.tool(
